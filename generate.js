@@ -166,11 +166,39 @@ function activity(d) {
   const shades = ['#0e4429', '#006d32', '#26a641', '#39d353'];
   const at = i => [+(30 + Math.floor(i / 7) * 13.4).toFixed(1), +(72 + (i % 7) * 13.4).toFixed(1)];
 
-  // the snake sweeps the grid: down one column, up the next, growing with each active day
-  const path = [];
-  for (let col = 0; col < 26; col++) for (let row = 0; row < 7; row++) path.push(col * 7 + (col % 2 ? 6 - row : row));
+  // the snake wanders at random, avoiding its body and now and then heading for food
+  const near = i => {
+    const col = Math.floor(i / 7), row = i % 7;
+    return [col > 0 && i - 7, col < 25 && i + 7, row > 0 && i - 1, row < 6 && i + 1].filter(n => n !== false);
+  };
+  const food = new Set();
+  days.forEach((x, i) => { if (x.count) food.add(i); });
+  // first move of the shortest route to any food that does not cross the body
+  const toFood = (from, body) => {
+    const seen = new Set([from, ...body]);
+    const queue = near(from).filter(n => !seen.has(n)).map(n => [n, n]);
+    queue.forEach(([n]) => seen.add(n));
+    for (const [cell, first] of queue) {
+      if (food.has(cell)) return first;
+      for (const n of near(cell)) if (!seen.has(n)) { seen.add(n); queue.push([n, first]); }
+    }
+  };
+  const pick = list => list[Math.floor(Math.random() * list.length)];
+  const path = [Math.floor(Math.random() * 7)];
+  const lengths = [];
   let length = 4;
-  const lengths = path.map(i => (days[i]?.count ? (length = Math.min(length + 1, 20)) : length));
+  while (path.length <= 1200) {
+    const head = path.at(-1);
+    if (food.delete(head)) length = Math.min(length + 1, 20);
+    lengths.push(length);
+    if (path.length >= 200 && !food.size) break;
+    const body = path.slice(-length, -1);
+    const free = near(head).filter(n => !body.includes(n));
+    const ahead = path.length > 1 ? head + (head - path.at(-2)) : -1;
+    let next = food.size && Math.random() < 0.3 ? toFood(head, body) : undefined;
+    if (next === undefined) next = free.includes(ahead) && Math.random() < 0.6 ? ahead : pick(free.length ? free : near(head));
+    path.push(next);
+  }
   const steps = path.length + length; // extra steps let the tail leave the grid
   const dur = `${(steps * 0.1).toFixed(1)}s`;
   const frames = (attr, values) => `<animate attributeName="${attr}" values="${values.join(';')}" calcMode="discrete" dur="${dur}" repeatCount="indefinite"/>`;
@@ -193,7 +221,7 @@ function activity(d) {
       xs.push(x); ys.push(y);
       seen.push(j >= 0 && j < path.length && k < lengths[Math.min(s, path.length - 1)] ? 1 : 0);
     }
-    o += `<rect width="11" height="11" rx="3" fill="${k ? '#3fc950' : '#d2ffd9'}" opacity="0">${frames('x', xs)}${frames('y', ys)}${frames('opacity', seen)}</rect>`;
+    o += `<rect width="11" height="11" rx="3" fill="${k ? '#a371f7' : '#e2ccff'}" opacity="0">${frames('x', xs)}${frames('y', ys)}${frames('opacity', seen)}</rect>`;
   }
   const plural = n => `${n} day${n === 1 ? '' : 's'}`;
   [['CURRENT STREAK', plural(d.current)], ['BEST STREAK', plural(d.best)], ['THIS YEAR', d.thisYear]].forEach(([label, value], i) => {
