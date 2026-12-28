@@ -1,6 +1,5 @@
 <p align="center"><img src="./room.svg" width="100%" alt="My pixel room"></p>
 
-<sub>The monitor scrolls my latest commits; the shelf holds a book for each language I write.</sub>
 
 [GitHub](https://github.com/kalumu)
 
