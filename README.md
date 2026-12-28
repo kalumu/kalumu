@@ -10,4 +10,8 @@
 <p align="center"><img src="./activity.svg" width="100%" alt="Contribution activity and streaks"></p>
 
 <h3 align="center">Connect with me</h3>
-<p align="center"><a href="https://github.com/kalumu"><img src="https://skillicons.dev/icons?i=github" alt="GitHub" width="40" height="40"></a></p>
+<p align="center">
+  <a href="https://github.com/kalumu"><img src="https://skillicons.dev/icons?i=github" alt="GitHub" width="40" height="40"></a>
+  <a href="https://linkedin.com/in/ivan-kalumuna-b623b83b2"><img src="https://skillicons.dev/icons?i=linkedin" alt="LinkedIn" width="40" height="40"></a>
+  <a href="https://instagram.com/_icon_killer"><img src="https://skillicons.dev/icons?i=instagram" alt="Instagram" width="40" height="40"></a>
+</p>
