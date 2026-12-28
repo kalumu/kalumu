@@ -164,10 +164,36 @@ function activity(d) {
   const days = d.days.slice(-(25 * 7 + d.weekday + 1)); // 26 columns, Sunday first
   const max = Math.max(1, ...days.map(x => x.count));
   const shades = ['#0e4429', '#006d32', '#26a641', '#39d353'];
+  const at = i => [+(30 + Math.floor(i / 7) * 13.4).toFixed(1), +(72 + (i % 7) * 13.4).toFixed(1)];
+
+  // the snake sweeps the grid: down one column, up the next, growing with each active day
+  const path = [];
+  for (let col = 0; col < 26; col++) for (let row = 0; row < 7; row++) path.push(col * 7 + (col % 2 ? 6 - row : row));
+  let length = 4;
+  const lengths = path.map(i => (days[i]?.count ? (length = Math.min(length + 1, 20)) : length));
+  const steps = path.length + length; // extra steps let the tail leave the grid
+  const dur = `${(steps * 0.1).toFixed(1)}s`;
+  const frames = (attr, values) => `<animate attributeName="${attr}" values="${values.join(';')}" calcMode="discrete" dur="${dur}" repeatCount="indefinite"/>`;
+
   for (let i = 0; i < 26 * 7; i++) {
+    const [x, y] = at(i);
+    o += rect(x, y, 11, 11, C.cell);
     const n = days[i]?.count || 0;
-    const square = rect(30 + Math.floor(i / 7) * 13.4, 72 + (i % 7) * 13.4, 11, 11, n ? shades[Math.ceil(n / max * 4) - 1] : C.cell);
-    o += n ? fade(square, '1;0.45;1', '2s') : square;
+    if (!n) continue;
+    const eaten = Math.max(0.5, path.indexOf(i)) / steps;
+    o += `<g>${fade(rect(x, y, 11, 11, shades[Math.ceil(n / max * 4) - 1]), '1;0.45;1', '2s')}<animate attributeName="opacity" values="1;0" keyTimes="0;${eaten.toFixed(4)}" calcMode="discrete" dur="${dur}" repeatCount="indefinite"/></g>`;
+  }
+
+  // tail first, so the head is drawn on top
+  for (let k = length - 1; k >= 0; k--) {
+    const xs = [], ys = [], seen = [];
+    for (let s = 0; s < steps; s++) {
+      const j = s - k;
+      const [x, y] = at(path[Math.max(0, Math.min(j, path.length - 1))]);
+      xs.push(x); ys.push(y);
+      seen.push(j >= 0 && j < path.length && k < lengths[Math.min(s, path.length - 1)] ? 1 : 0);
+    }
+    o += `<rect width="11" height="11" rx="3" fill="${k ? '#3fc950' : '#d2ffd9'}" opacity="0">${frames('x', xs)}${frames('y', ys)}${frames('opacity', seen)}</rect>`;
   }
   const plural = n => `${n} day${n === 1 ? '' : 's'}`;
   [['CURRENT STREAK', plural(d.current)], ['BEST STREAK', plural(d.best)], ['THIS YEAR', d.thisYear]].forEach(([label, value], i) => {
